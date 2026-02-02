@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A Question for Lauren</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #ffb6c1 0%, #ffc0cb 50%, #ffb6c1 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+        }
+
+        .card {
+            background: white;
+            padding: 80px 100px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+            text-align: center;
+            max-width: 90%;
+            width: 600px;
+            position: relative;
+        }
+
+        .emoji {
+            font-size: 60px;
+            margin-bottom: 20px;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .question {
+            font-size: 24px;
+            color: #333;
+            margin-bottom: 30px;
+            line-height: 1.4;
+        }
+
+        .buttons {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .btn-yes {
+            background: linear-gradient(135deg, #ff6b9d 0%, #ff8fab 100%);
+            color: white;
+            border: none;
+            padding: 12px 35px;
+            font-size: 16px;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-weight: bold;
+        }
+
+        .btn-yes:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(255, 107, 157, 0.4);
+        }
+
+        .btn-no {
+            background: #ccc;
+            color: #666;
+            border: none;
+            padding: 12px 35px;
+            font-size: 16px;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.3s ease-out;
+        }
+
+        .shy-text {
+            margin-top: 20px;
+            color: #999;
+            font-size: 14px;
+            font-style: italic;
+        }
+
+        .success {
+            display: none;
+        }
+
+        .success.show {
+            display: block;
+        }
+
+        .success h1 {
+            font-size: 36px;
+            color: #ff6b9d;
+            margin-bottom: 20px;
+        }
+
+        .success .yay {
+            font-size: 48px;
+            color: #ff4081;
+            margin-bottom: 20px;
+            animation: bounce 0.6s ease infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .success img {
+            max-width: 100%;
+            border-radius: 10px;
+        }
+
+        .question-section {
+            display: block;
+        }
+
+        .question-section.hide {
+            display: none;
+        }
+
+        .hearts {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+            top: 0;
+            left: 0;
+            z-index: 1000;
+        }
+
+        .heart {
+            position: absolute;
+            font-size: 30px;
+            animation: fall linear forwards;
+            opacity: 0;
+        }
+
+        @keyframes fall {
+            0% {
+                opacity: 1;
+                transform: translateY(-100px) rotate(0deg);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(100vh) rotate(360deg);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="hearts" id="hearts"></div>
+
+    <div class="card">
+        <div class="question-section" id="questionSection">
+            <div class="emoji">💕</div>
+            <p class="question">Lauren, will you be my Valentine?</p>
+            <div class="buttons">
+                <button class="btn-yes" onclick="sayYes()">Yes!</button>
+                <button class="btn-no" id="noBtn">No</button>
+            </div>
+            <p class="shy-text">"No" seems a bit shy...</p>
+        </div>
+
+        <div class="success" id="success">
+            <div class="emoji">💖</div>
+            <div class="yay">YAY!</div>
+            <h1>I knew you'd say yes!</h1>
+            <img src="https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExcHd6NnRxOWF5dTRiY3VhNmU2MXZyMnJlYnlxbWVqY3l1ajN0NHRoZyZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/26BRv0ThflsHCqDrG/giphy.gif" alt="Love celebration">
+        </div>
+    </div>
+
+    <script>
+        const noBtn = document.getElementById('noBtn');
+        let currentX = 0;
+        let currentY = 0;
+
+        // Store initial button position
+        let initialRect = null;
+        function getInitialRect() {
+            if (!initialRect) {
+                initialRect = noBtn.getBoundingClientRect();
+            }
+            return initialRect;
+        }
+
+        // Check distance and run away if mouse gets close
+        function checkDistance(mouseX, mouseY) {
+            const rect = noBtn.getBoundingClientRect();
+            const btnCenterX = rect.left + rect.width / 2;
+            const btnCenterY = rect.top + rect.height / 2;
+
+            const distance = Math.sqrt(
+                Math.pow(mouseX - btnCenterX, 2) +
+                Math.pow(mouseY - btnCenterY, 2)
+            );
+
+            // Run away if mouse is within 100px
+            if (distance < 100) {
+                runAway(mouseX, mouseY, btnCenterX, btnCenterY);
+            }
+        }
+
+        // Make the NO button run away from the mouse
+        function runAway(mouseX, mouseY, btnX, btnY) {
+            const initial = getInitialRect();
+            const padding = 20;
+
+            // Calculate direction away from mouse
+            const angle = Math.atan2(btnY - mouseY, btnX - mouseX);
+
+            // Move 150px away from mouse
+            const moveDistance = 150;
+            let newX = currentX + Math.cos(angle) * moveDistance;
+            let newY = currentY + Math.sin(angle) * moveDistance;
+
+            // Calculate where button would be after transform
+            const futureLeft = initial.left + newX;
+            const futureRight = futureLeft + initial.width;
+            const futureTop = initial.top + newY;
+            const futureBottom = futureTop + initial.height;
+
+            // Clamp to keep on screen
+            if (futureLeft < padding) {
+                newX = padding - initial.left;
+            }
+            if (futureRight > window.innerWidth - padding) {
+                newX = window.innerWidth - padding - initial.left - initial.width;
+            }
+            if (futureTop < padding) {
+                newY = padding - initial.top;
+            }
+            if (futureBottom > window.innerHeight - padding) {
+                newY = window.innerHeight - padding - initial.top - initial.height;
+            }
+
+            currentX = newX;
+            currentY = newY;
+
+            noBtn.style.transform = `translate(${currentX}px, ${currentY}px)`;
+        }
+
+        // Track mouse movement
+        document.addEventListener('mousemove', (e) => {
+            checkDistance(e.clientX, e.clientY);
+        });
+
+        // Mobile touch
+        noBtn.addEventListener('touchstart', function(e) {
+            e.preventDefault();
+            const touch = e.touches[0];
+            const rect = noBtn.getBoundingClientRect();
+            runAway(touch.clientX, touch.clientY, rect.left + rect.width/2, rect.top + rect.height/2);
+        });
+
+        // Success function
+        function sayYes() {
+            document.getElementById('questionSection').classList.add('hide');
+            document.getElementById('success').classList.add('show');
+            createHearts();
+        }
+
+        // Create falling hearts animation
+        function createHearts() {
+            const heartsContainer = document.getElementById('hearts');
+            const heartEmojis = ['💕', '💖', '💗', '💓', '💝', '❤️', '💘'];
+
+            for (let i = 0; i < 50; i++) {
+                setTimeout(() => {
+                    const heart = document.createElement('div');
+                    heart.className = 'heart';
+                    heart.textContent = heartEmojis[Math.floor(Math.random() * heartEmojis.length)];
+                    heart.style.left = Math.random() * 100 + 'vw';
+                    heart.style.animationDuration = (Math.random() * 3 + 2) + 's';
+                    heart.style.fontSize = (Math.random() * 20 + 20) + 'px';
+                    heartsContainer.appendChild(heart);
+
+                    // Remove heart after animation
+                    setTimeout(() => heart.remove(), 5000);
+                }, i * 100);
+            }
+        }
+    </script>
+</body>
+</html>
